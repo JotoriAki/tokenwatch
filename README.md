@@ -7,7 +7,8 @@
 Stop waking up to surprise API bills from stuck agent loops or bloated MCP tool schemas.  
 One command starts a zero-dependency streaming proxy + real-time observability dashboard on `localhost`.
 
-[![CI](https://img.shields.io/badge/CI-passing-10b981?style=flat-square)](#development)
+[![CI](https://github.com/JotoriAki/tokenwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/JotoriAki/tokenwatch/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/JotoriAki/tokenwatch?style=flat-square&color=22d3ee)](https://github.com/JotoriAki/tokenwatch/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22d3ee?style=flat-square)](./LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square)](https://nodejs.org)
 [![Runtime Deps](https://img.shields.io/badge/runtime%20deps-0-10b981?style=flat-square)](#why-tokenwatch)
@@ -50,7 +51,19 @@ flowchart LR
 
 ## Quickstart
 
-### Try the Live Demo in 10 Seconds
+### Download Standalone Executable (No Node.js Required)
+
+Grab the single-file binary for your OS from [GitHub Releases](https://github.com/JotoriAki/tokenwatch/releases/latest) (`tokenwatch-win-x64.exe`, `tokenwatch-macos-arm64`, `tokenwatch-linux-x64`):
+
+- **Windows:** Double-click **`tokenwatch-win-x64.exe`** — it starts the local proxy and automatically opens your browser to the dashboard (or run `.\tokenwatch-win-x64.exe --demo` in PowerShell).  
+  *(If Windows SmartScreen prompts on first launch for an unsigned open-source binary, click **More info → Run anyway**.)*
+- **macOS / Linux:**
+  ```bash
+  chmod +x tokenwatch-*
+  ./tokenwatch-* --demo
+  ```
+
+### Run from Source (Try the Live Demo in 10 Seconds)
 
 Clone, build, and launch with simulated multi-agent traffic (including a live context bloat alert and a runaway loop that trips the circuit breaker):
 
@@ -118,6 +131,8 @@ tokenwatch pricing
 | `--session-budget <usd>` | `5` | Per-session hard spend cap in USD |
 | `--warn-only` | `false` | Warn via headers/alerts instead of blocking with HTTP 429 |
 | `--demo` | `false` | Seed and stream simulated multi-agent traces |
+| `--open` | `false` | Automatically open the dashboard in your browser |
+| `--no-open` | `false` | Disable auto-opening the browser in standalone `.exe` mode |
 | `--data-dir <path>` | `~/.tokenwatch` | Local JSONL trace & config directory |
 | `--no-persist` | `false` | Keep all traces in memory only |
 | `-q, --quiet` | `false` | Suppress live per-request terminal logs |
@@ -158,6 +173,7 @@ See [SECURITY.md](./SECURITY.md) for responsible disclosure.
 npm run typecheck   # Strict TypeScript check for server & web dashboard
 npm test            # Run Vitest unit + real HTTP proxy integration suites
 npm run build       # Compile TypeScript server & Vite React dashboard
+npm run build:exe   # Package single standalone binary (release/tokenwatch-*.exe)
 ```
 
 ---

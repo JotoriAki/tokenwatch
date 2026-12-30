@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { TraceStore } from '../core/store.js';
 import type { GuardrailConfig } from '../core/types.js';
@@ -10,6 +11,43 @@ import {
   printStatsReport,
   printTraceLine,
 } from './terminal-ui.js';
+
+async function isRunningAsSea(): Promise<boolean> {
+  try {
+    const sea = await import('node:sea');
+    return typeof sea.isSea === 'function' && sea.isSea();
+  } catch {
+    return false;
+  }
+}
+
+function openBrowser(url: string): void {
+  try {
+    let command: string;
+    let args: string[];
+    if (process.platform === 'win32') {
+      command = 'cmd';
+      args = ['/c', 'start', '', url];
+    } else if (process.platform === 'darwin') {
+      command = 'open';
+      args = [url];
+    } else {
+      command = 'xdg-open';
+      args = [url];
+    }
+    const child = spawn(command, args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    child.on('error', () => {
+      // Ignore browser launch failures (e.g. headless environments)
+    });
+    child.unref();
+  } catch {
+    // Non-fatal
+  }
+}
 
 function parseOptionalNumber(raw: string | undefined): number | undefined {
   if (raw === undefined) return undefined;
@@ -32,6 +70,8 @@ export async function runCli(argv: string[] = process.argv.slice(2)): Promise<vo
       'session-budget': { type: 'string' },
       'warn-only': { type: 'boolean', default: false },
       demo: { type: 'boolean', default: false },
+      open: { type: 'boolean', default: false },
+      'no-open': { type: 'boolean', default: false },
       'data-dir': { type: 'string' },
       'no-persist': { type: 'boolean', default: false },
       quiet: { type: 'boolean', short: 'q', default: false },
@@ -72,6 +112,8 @@ export async function runCli(argv: string[] = process.argv.slice(2)): Promise<vo
     return;
   }
 
+  const runningAsSea = await isRunningAsSea();
+
   const port = values.port !== undefined ? Number(values.port) : 4318;
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new Error(`Invalid port "${values.port}". Expected 0-65535.`);
@@ -93,6 +135,7 @@ export async function runCli(argv: string[] = process.argv.slice(2)): Promise<vo
     dataDir: values['data-dir'],
     persist,
     demo: values.demo,
+    autoPortFallback: runningAsSea && values.port === undefined,
     guardrails,
     onTrace: values.quiet ? undefined : (trace) => printTraceLine(trace),
   });
@@ -106,6 +149,10 @@ export async function runCli(argv: string[] = process.argv.slice(2)): Promise<vo
     dataDir: instance.store.getDataDir(),
     persist,
   });
+
+  if (values.open || (runningAsSea && !values['no-open'])) {
+    openBrowser(bound.url);
+  }
 
   const shutdown = async () => {
     process.stdout.write('\n  Shutting down TokenWatch...\n');

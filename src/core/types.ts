@@ -213,5 +213,6 @@ export interface TokenWatchServerOptions {
   customPricing?: Record<string, ModelPricingEntry>;
   upstreams?: Partial<Record<Provider, string>>;
   requestTimeoutMs?: number;
+  autoPortFallback?: boolean;
   onTrace?: (trace: TraceRecord) => void;
 }

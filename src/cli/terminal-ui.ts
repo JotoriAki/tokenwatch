@@ -159,6 +159,8 @@ Options:
       --session-budget <usd>     Per-session hard spend cap in USD (default: 5)
       --warn-only                Log warnings instead of blocking with HTTP 429
       --demo                     Start with live simulated multi-agent traces
+      --open                     Automatically open the dashboard in your browser
+      --no-open                  Do not auto-open browser (standalone exe mode)
       --data-dir <path>          Directory for JSONL trace storage (default: ~/.tokenwatch)
       --no-persist               Keep traces in memory only
   -q, --quiet                    Suppress per-request stdout logs

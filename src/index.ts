@@ -1,5 +1,6 @@
 export { createTokenWatchServer } from './proxy/server.js';
 export type { TokenWatchInstance } from './proxy/server.js';
+export { clearEmbeddedWebAssets, setEmbeddedWebAssets } from './proxy/embedded-web.js';
 export { CircuitBreaker } from './core/circuit-breaker.js';
 export { DemoSimulator } from './core/demo-simulator.js';
 export { TraceStore } from './core/store.js';

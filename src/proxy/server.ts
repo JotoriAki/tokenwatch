@@ -8,9 +8,18 @@ import { DemoSimulator } from '../core/demo-simulator.js';
 import { TraceStore } from '../core/store.js';
 import type { TokenWatchServerOptions } from '../core/types.js';
 import { handleApiRoute } from './api-routes.js';
+import { getEmbeddedWebAssets } from './embedded-web.js';
 import { handleProxyRequest } from './forwarder.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+function getCurrentDir(): string {
+  // Works both in ESM runtime and when bundled into CJS for standalone SEA binaries
+  if (typeof __dirname === 'string') {
+    return __dirname;
+  }
+  return path.dirname(fileURLToPath(import.meta.url));
+}
+
+const currentDir = getCurrentDir();
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -49,8 +58,8 @@ function isProxyPath(pathname: string): boolean {
 function resolveWebDistDir(): string {
   // Works whether running from dist/proxy/server.js or src/proxy/server.ts (tsx)
   const candidates = [
-    path.resolve(__dirname, '../web'),
-    path.resolve(__dirname, '../../dist/web'),
+    path.resolve(currentDir, '../web'),
+    path.resolve(currentDir, '../../dist/web'),
   ];
   for (const dir of candidates) {
     if (fs.existsSync(path.join(dir, 'index.html'))) {
@@ -66,6 +75,66 @@ function serveStaticFile(
   pathname: string,
   webDir: string,
 ): void {
+  let relPath = pathname === '/' ? '/index.html' : pathname;
+  try {
+    relPath = decodeURIComponent(relPath);
+  } catch {
+    res.writeHead(400);
+    res.end('Bad Request');
+    return;
+  }
+
+  // Reject path traversal attempts
+  if (relPath.includes('..') || relPath.includes('\0')) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+
+  // 1. Standalone executable mode: serve assets embedded in memory
+  const embedded = getEmbeddedWebAssets();
+  if (embedded) {
+    const exact = embedded.get(relPath);
+    if (exact) {
+      const cacheControl =
+        relPath === '/index.html' ? 'no-cache' : 'public, max-age=31536000, immutable';
+      res.writeHead(200, {
+        'Content-Type': exact.contentType,
+        'Content-Length': exact.data.byteLength,
+        'Cache-Control': cacheControl,
+      });
+      if ((req.method ?? 'GET').toUpperCase() === 'HEAD') {
+        res.end();
+        return;
+      }
+      res.end(exact.data);
+      return;
+    }
+
+    // Never serve SPA fallback for missing assets with extensions like .js/.css
+    if (pathname !== '/' && !pathname.startsWith('/_tokenwatch') && path.extname(pathname)) {
+      res.writeHead(404);
+      res.end('Not Found');
+      return;
+    }
+
+    const fallback = embedded.get('/index.html');
+    if (fallback) {
+      res.writeHead(200, {
+        'Content-Type': fallback.contentType,
+        'Content-Length': fallback.data.byteLength,
+        'Cache-Control': 'no-cache',
+      });
+      if ((req.method ?? 'GET').toUpperCase() === 'HEAD') {
+        res.end();
+        return;
+      }
+      res.end(fallback.data);
+      return;
+    }
+  }
+
+  // 2. Normal disk-backed mode
   const indexPath = path.join(webDir, 'index.html');
   if (!fs.existsSync(indexPath)) {
     const html = `<!doctype html>
@@ -81,15 +150,6 @@ function serveStaticFile(
 </html>`;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
-    return;
-  }
-
-  let relPath = pathname === '/' ? '/index.html' : pathname;
-  try {
-    relPath = decodeURIComponent(relPath);
-  } catch {
-    res.writeHead(400);
-    res.end('Bad Request');
     return;
   }
 
@@ -211,16 +271,31 @@ export function createTokenWatchServer(
 
   const listen = () =>
     new Promise<{ host: string; port: number; url: string }>((resolve, reject) => {
-      server.once('error', reject);
-      server.listen(requestedPort, host, () => {
-        server.off('error', reject);
-        const addr = server.address() as AddressInfo | null;
-        activePort = addr?.port ?? requestedPort;
-        if (options.demo) {
-          simulator.start();
-        }
-        resolve({ host, port: activePort, url: getBindUrl() });
-      });
+      const allowFallback = Boolean(options.autoPortFallback) && requestedPort > 0;
+      const maxAttempts = allowFallback ? 10 : 0;
+
+      const tryListen = (portToTry: number, attempt: number) => {
+        const onError = (err: NodeJS.ErrnoException) => {
+          if (err.code === 'EADDRINUSE' && attempt < maxAttempts) {
+            tryListen(portToTry + 1, attempt + 1);
+            return;
+          }
+          reject(err);
+        };
+
+        server.once('error', onError);
+        server.listen(portToTry, host, () => {
+          server.off('error', onError);
+          const addr = server.address() as AddressInfo | null;
+          activePort = addr?.port ?? portToTry;
+          if (options.demo) {
+            simulator.start();
+          }
+          resolve({ host, port: activePort, url: getBindUrl() });
+        });
+      };
+
+      tryListen(requestedPort, 0);
     });
 
   const close = () =>
