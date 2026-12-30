@@ -1,0 +1,151 @@
+export type Provider = 'openai' | 'anthropic' | 'gemini' | 'unknown';
+export type TraceStatus = 'ok' | 'error' | 'blocked';
+export type GuardrailAction = 'block' | 'warn';
+
+export interface AlertTag {
+  code: string;
+  severity: 'info' | 'warning' | 'critical';
+  message: string;
+}
+
+export interface PromptBreakdown {
+  systemTokens: number;
+  toolsTokens: number;
+  historyTokens: number;
+  latestUserTokens: number;
+  totalEstimatedTokens: number;
+  toolCount: number;
+}
+
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cachedInputTokens: number;
+  reasoningTokens: number;
+  totalTokens: number;
+  estimated: boolean;
+}
+
+export interface CostBreakdown {
+  inputUsd: number;
+  outputUsd: number;
+  cachedInputUsd: number;
+  cacheSavingsUsd: number;
+  totalUsd: number;
+  modelMatched: string;
+}
+
+export interface TraceRecord {
+  id: string;
+  timestamp: string;
+  provider: Provider;
+  model: string;
+  endpoint: string;
+  method: string;
+  sessionId: string;
+  project: string;
+  streaming: boolean;
+  status: TraceStatus;
+  httpStatus: number;
+  latencyMs: number;
+  ttftMs: number | null;
+  usage: TokenUsage;
+  cost: CostBreakdown;
+  promptBreakdown: PromptBreakdown;
+  fingerprint: string;
+  toolCalls: string[];
+  alerts: AlertTag[];
+  blockReason?: string;
+  savedUsd?: number;
+  requestPreview?: unknown;
+  responsePreview?: string;
+  errorMessage?: string;
+}
+
+export interface GuardrailConfig {
+  mode: GuardrailAction;
+  dailyBudgetUsd: number | null;
+  hourlyBudgetUsd: number | null;
+  sessionBudgetUsd: number | null;
+  loopDetectionEnabled: boolean;
+  loopThreshold: number;
+  loopWindowSeconds: number;
+  contextBloatTokens: number;
+  maxSingleRequestTokens: number | null;
+}
+
+export interface BreakerState {
+  tripped: boolean;
+  reason: string | null;
+  trippedAt: string | null;
+  triggerRule: string | null;
+  blockedCount: number;
+  savedUsd: number;
+}
+
+export interface ModelStat {
+  model: string;
+  provider: Provider;
+  requests: number;
+  blockedRequests: number;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  spendUsd: number;
+  savedUsd: number;
+  avgLatencyMs: number;
+}
+
+export interface ProviderStat {
+  provider: Provider;
+  requests: number;
+  spendUsd: number;
+  totalTokens: number;
+  cachedTokens: number;
+}
+
+export interface SessionStat {
+  sessionId: string;
+  project: string;
+  requests: number;
+  blockedRequests: number;
+  spendUsd: number;
+  totalTokens: number;
+  lastActiveAt: string;
+  topModel: string;
+  alertCount: number;
+}
+
+export interface TimeseriesBucket {
+  timestamp: string;
+  label: string;
+  spendUsd: number;
+  requests: number;
+  blockedRequests: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface StatsSummary {
+  totalSpendUsd: number;
+  todaySpendUsd: number;
+  hourSpendUsd: number;
+  totalSavedUsd: number;
+  cacheSavingsUsd: number;
+  blockedSavingsUsd: number;
+  totalRequests: number;
+  blockedRequests: number;
+  errorRequests: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalCachedTokens: number;
+  cacheHitRate: number;
+  avgLatencyMs: number;
+  avgTtftMs: number | null;
+  bloatAlertCount: number;
+  loopAlertCount: number;
+  byModel: ModelStat[];
+  byProvider: ProviderStat[];
+  bySession: SessionStat[];
+  timeseries: TimeseriesBucket[];
+}

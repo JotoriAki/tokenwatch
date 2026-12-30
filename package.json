@@ -1,0 +1,70 @@
+{
+  "name": "tokenwatch",
+  "version": "0.1.0",
+  "description": "Local-first LLM cost firewall, runaway-loop circuit breaker, and live trace inspector for AI coding agents.",
+  "type": "module",
+  "license": "MIT",
+  "author": "TokenWatch Contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JotoriAki/tokenwatch.git"
+  },
+  "keywords": [
+    "llm",
+    "observability",
+    "proxy",
+    "cost-tracking",
+    "circuit-breaker",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "openai",
+    "anthropic",
+    "gemini",
+    "devtools"
+  ],
+  "bin": {
+    "tokenwatch": "./bin/tokenwatch.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev:server": "tsx watch src/cli/index.ts --demo",
+    "dev:web": "vite --config web/vite.config.ts",
+    "build:server": "tsc -p tsconfig.json",
+    "build:web": "vite build --config web/vite.config.ts",
+    "build": "npm run build:server && npm run build:web",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "start": "node bin/tokenwatch.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "lucide-react": "^0.469.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  }
+}
